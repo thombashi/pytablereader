@@ -72,6 +72,10 @@ class SpreadSheetLoader(AbstractTableReader):
 
         type_hints = []
         for header in headers:
+            if not isinstance(header, str):
+                type_hints.append(None)
+                continue
+
             for regexp, type_hint in self.type_hint_rules.items():
                 if regexp.search(header):
                     type_hints.append(type_hint)

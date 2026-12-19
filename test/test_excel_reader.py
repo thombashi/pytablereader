@@ -2,10 +2,13 @@
 .. codeauthor:: Tsuyoshi Hombashi <tsuyoshi.hombashi@gmail.com>
 """
 
+import re
+
 import pytest
 import xlsxwriter
 from pytablewriter import dumps_tabledata
 from tabledata import TableData
+from typepy import String
 
 import pytablereader as ptr
 from pytablereader.interface import AbstractTableReader
@@ -127,6 +130,18 @@ class Test_ExcelTableFileLoader_make_table_name:
 
         with pytest.raises(expected):
             loader.make_table_name()
+
+
+def test_numeric_header_with_type_hint_rules(tmpdir):
+    pytest.importorskip("excelrd")
+    path = str(tmpdir.join("annual.xlsx"))
+    with xlsxwriter.Workbook(path) as workbook:
+        write_worksheet(workbook.add_worksheet(), [[2024, "code_text"], [67, "007"]])
+
+    loader = ptr.ExcelTableFileLoader(path, type_hint_rules={re.compile("_text$"): String})
+    (table,) = loader.load()
+    assert list(table.rows[0]) == [67, "007"]
+    assert loader._extract_type_hints([2024, "code_text"]) == [None, String]
 
 
 @pytest.mark.xfail(run=False)
